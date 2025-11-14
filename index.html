@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Project Hope – Complete Interactive Mockup with Battle System (9:16)</title>
+<style>
+  :root{
+    --bg:#0f1220;--fg:#e9eef7;--muted:#a6b2c9;--line:#243150;
+    --panel:#131a2d;--panel2:#0c1120;--accent:#79b7ff;--accent2:#ffd38a;
+    --btn:#182342;--btnHover:#213059;--chip:#1c2544;
+    --success:#6fdc8c;--warning:#f59f00;--error:#e74c3c;
+    --hp:#e74c3c;--mp:#3498db;--enemy:#c44569;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--fg);font-family:"Inter","Noto Sans TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif}
+
+  /* 9:16 viewport */
+  .viewport{max-width:420px;aspect-ratio:9/16;margin:12px auto;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.5);position:relative;background:linear-gradient(180deg,#0f1428 0%, #0b1020 100%)}
+
+  /* Screen management */
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;background:var(--bg)}
+  .screen.active{display:flex;z-index:10}
+
+  /* Top bar */
+  .topbar{display:flex;align-items:center;gap:6px;padding:10px;background:linear-gradient(180deg,rgba(20,28,52,.9),rgba(20,28,52,.4));backdrop-filter:blur(6px);border-bottom:1px solid var(--line);flex-shrink:0}
+  .topbar .iconbtn{flex:1;border:1px solid var(--line);background:var(--btn);color:var(--fg);border-radius:10px;padding:8px 6px;font-size:12px;cursor:pointer;text-align:center}
+  .topbar .iconbtn:hover{background:var(--btnHover)}
+  .topbar .iconbtn.active{background:var(--accent);color:#0b1020;font-weight:600}
+
+  /* Content area */
+  .content{flex:1;overflow-y:auto;padding:14px;position:relative}
+  .content::-webkit-scrollbar{width:6px}
+  .content::-webkit-scrollbar-track{background:var(--panel2)}
+  .content::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+
+  /* Bottom bar */
+  .bottombar{display:flex;gap:8px;justify-content:center;padding:10px;background:linear-gradient(0deg,rgba(20,28,52,.9),rgba(20,28,52,.2));border-top:1px solid var(--line);flex-shrink:0}
+  .btn{border:1px solid var(--line);background:var(--panel2);color:var(--fg);border-radius:12px;padding:8px 16px;font-size:12px;cursor:pointer;flex:1}
+  .btn:hover{background:var(--btn)}
+  .btn.primary{background:var(--accent);color:#0b1020;font-weight:600;border-color:var(--accent)}
+
+  /* Title screen */
+  .title-screen{align-items:center;justify-content:center;gap:24px}
+  .title-screen.active{background:radial-gradient(circle at 50% 30%, rgba(121,183,255,.15), transparent 70%)}
+  .title-screen h1{font-size:32px;margin:0;letter-spacing:2px;text-shadow:0 2px 12px rgba(121,183,255,.4)}
+  .title-screen .subtitle{color:var(--muted);font-size:14px;letter-spacing:4px}
+  .title-screen .menu{display:flex;flex-direction:column;gap:10px;width:200px}
+  .title-screen .menu button{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:12px;border-radius:12px;font-size:14px;cursor:pointer}
+  .title-screen .menu button:hover{background:var(--btn);border-color:var(--accent)}
+
+  /* Hub/Map grid */
+  .map{display:grid;grid-template-columns:1fr 1fr;gap:12px;height:100%}
+  .pin{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:6px;box-shadow:0 2px 12px rgba(0,0,0,.25);height:fit-content}
+  .pin h3{margin:0;font-size:14px;color:var(--accent)}
+  .pin p{margin:0;font-size:11px;color:var(--muted);line-height:1.4}
+  .chip{display:inline-block;background:var(--chip);border:1px solid var(--line);padding:2px 8px;border-radius:999px;color:var(--muted);font-size:10px}
+  .pin .cta{margin-top:auto;align-self:flex-end}
+  .pin .cta button{background:var(--accent);border:none;color:#0b1020;border-radius:10px;padding:6px 12px;font-weight:600;font-size:11px;cursor:pointer}
+
+  /* Building detail screens */
+  .building-detail{display:flex;flex-direction:column;gap:12px}
+  .building-detail h2{margin:0;font-size:18px;color:var(--accent2)}
+  .building-detail .npc-card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;gap:12px}
+  .building-detail .npc-avatar{width:60px;height:60px;background:var(--panel2);border:1px solid var(--line);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
+  .building-detail .npc-info h3{margin:0 0 4px 0;font-size:14px;color:var(--accent)}
+  .building-detail .npc-info p{margin:0;font-size:11px;color:var(--muted);line-height:1.4}
+
+  .feature-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .feature-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;cursor:pointer}
+  .feature-card:hover{border-color:var(--accent);background:var(--btn)}
+  .feature-card .icon{font-size:24px;margin-bottom:4px}
+  .feature-card .label{font-size:11px;color:var(--muted)}
+
+  /* Quest List (布告欄任務列表) */
+  .quest-list{display:flex;flex-direction:column;gap:8px}
+  .quest-item{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;justify-content:space-between;align-items:center;cursor:pointer}
+  .quest-item:hover{border-color:var(--accent);background:var(--btn)}
+  .quest-info h4{margin:0 0 4px 0;font-size:13px;color:var(--accent2)}
+  .quest-info p{margin:0;font-size:10px;color:var(--muted)}
+  .quest-item .btn{flex:0 0 auto;padding:6px 12px}
+
+  /* Character Status Screen */
+  .char-status-grid{display:grid;grid-template-columns:100px 1fr;grid-template-rows:auto auto auto;gap:10px;margin-bottom:12px}
+  .char-portrait{grid-row:1/3;background:var(--panel2);border:2px solid var(--accent);border-radius:12px;aspect-ratio:1;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+  .char-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .char-name{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:2px}
+  .char-name h3{margin:0;font-size:16px;color:var(--accent2)}
+  .char-name p{margin:0;font-size:11px;color:var(--muted)}
+  .char-stats{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px}
+  .stat-item{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--line)}
+  .stat-item:last-child{border-bottom:none}
+  .stat-label{color:var(--muted)}
+  .stat-value{color:var(--accent2);font-weight:600}
+
+  .status-bars{grid-column:1/-1;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .bar-item{display:flex;flex-direction:column;gap:3px}
+  .bar-label{font-size:10px;color:var(--muted);display:flex;justify-content:space-between}
+  .bar-track{height:8px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;overflow:hidden}
+  .bar-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:3px;transition:width .3s}
+  .bar-fill.hp{background:linear-gradient(90deg,#e74c3c,#ff6b6b)}
+  .bar-fill.mp{background:linear-gradient(90deg,#3498db,#5dade2)}
+  .bar-fill.exp{background:linear-gradient(90deg,#6fdc8c,#a8e6cf)}
+
+  /* Equipment System */
+  .equipment-section{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .equipment-section h4{margin:0 0 8px 0;font-size:12px;color:var(--accent)}
+  .equipment-slots{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}
+  .equip-slot{display:flex;align-items:center;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;font-size:11px}
+  .equip-label{color:var(--muted);min-width:50px}
+  .equip-name{color:var(--fg);flex:1}
+  .inventory-list{display:flex;flex-direction:column;gap:4px;max-height:150px;overflow-y:auto}
+  .inventory-item{display:flex;align-items:center;gap:6px;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;cursor:pointer;transition:all .2s;font-size:11px}
+  .inventory-item:hover{border-color:var(--accent);background:var(--btn)}
+  .item-icon{font-size:16px}
+  .item-name{flex:1}
+  .item-stat{color:var(--accent);font-size:10px}
+  .equipped-tag{background:var(--accent);color:#0b1020;padding:2px 6px;border-radius:4px;font-size:9px;font-weight:700}
+
+  /* Battle Action Settings (戰鬥動作設定) */
+  .battle-actions{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .battle-actions h4{margin:0 0 8px 0;font-size:12px;color:var(--accent)}
+  .action-selector{display:flex;flex-direction:column;gap:6px}
+  .action-row{display:flex;gap:6px;align-items:center}
+  .action-row label{font-size:11px;color:var(--muted);width:60px}
+  .action-row select{flex:1;background:var(--panel2);border:1px solid var(--line);color:var(--fg);padding:6px;border-radius:6px;font-size:11px}
+
+  .action-settings{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+  .action-settings h4{margin:0 0 8px 0;font-size:12px;color:var(--accent)}
+  .action-list{display:flex;flex-direction:column;gap:6px}
+  .action-item{display:flex;justify-content:space-between;align-items:center;padding:6px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;font-size:11px}
+  .toggle{width:36px;height:18px;background:var(--line);border-radius:9px;position:relative;cursor:pointer;transition:background .3s}
+  .toggle.on{background:var(--success)}
+  .toggle::after{content:'';position:absolute;width:14px;height:14px;background:#fff;border-radius:50%;top:2px;left:2px;transition:left .3s}
+  .toggle.on::after{left:20px}
+
+  /* Battle Screen */
+  .battle-area{flex:0 0 45%;background:var(--panel2);border:1px solid var(--line);border-radius:12px;display:flex;justify-content:space-between;align-items:center;padding:20px;position:relative;overflow:hidden}
+  .battle-area::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg, transparent 0%, rgba(121,183,255,.05) 50%, transparent 100%);pointer-events:none}
+
+  .battle-side{display:flex;flex-direction:column;gap:10px;width:45%}
+  .battle-side.enemies{align-items:flex-start}
+  .battle-side.party{align-items:flex-end}
+
+  .battle-char{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:8px;min-width:120px;position:relative}
+  .battle-char.active{border-color:var(--accent);box-shadow:0 0 12px rgba(121,183,255,.4)}
+  .battle-char.enemy{border-color:var(--enemy)}
+  .battle-char.enemy.active{box-shadow:0 0 12px rgba(196,69,105,.4)}
+  .battle-char-name{font-size:11px;font-weight:600;margin-bottom:4px}
+  .battle-char-hp{font-size:9px;color:var(--muted);margin-bottom:3px}
+  .battle-hp-bar{height:6px;background:var(--panel2);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+  .battle-hp-fill{height:100%;background:linear-gradient(90deg,var(--hp),#ff6b6b);transition:width .3s}
+  .battle-char-icon{font-size:32px;text-align:center;margin:6px 0}
+  .battle-char-header{display:flex;gap:8px;margin-bottom:6px;align-items:center}
+  .battle-char-portrait{width:60px;height:60px;border:2px solid var(--accent);border-radius:8px;overflow:hidden;background:var(--panel2);flex-shrink:0;display:flex;align-items:center;justify-content:center}
+  .battle-char-portrait img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .battle-char-portrait .battle-char-icon{font-size:36px;margin:0}
+  .battle-char.enemy .battle-char-portrait{border-color:var(--enemy)}
+  .battle-char-info{flex:1;display:flex;flex-direction:column;gap:2px}
+  .battle-char-info .name{font-size:12px;font-weight:600;color:var(--accent2)}
+  .battle-char-info .details{font-size:9px;color:var(--muted);line-height:1.3}
+
+  /* Battle Log */
+  .battle-log{flex:0 0 45%;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;overflow-y:auto;font-size:10px;line-height:1.6}
+  .battle-log::-webkit-scrollbar{width:4px}
+  .battle-log::-webkit-scrollbar-track{background:var(--panel2)}
+  .battle-log::-webkit-scrollbar-thumb{background:var(--line);border-radius:2px}
+  .log-entry{margin-bottom:6px;padding:4px 6px;background:var(--panel2);border-radius:6px}
+  .log-entry.player{border-left:2px solid var(--accent)}
+  .log-entry.enemy{border-left:2px solid var(--enemy)}
+  .log-entry.system{color:var(--muted);border-left:2px solid var(--warning)}
+
+  /* Loot Screen */
+  .loot-display{display:flex;flex-direction:column;gap:12px;align-items:center;padding:20px 0}
+  .loot-title{font-size:18px;color:var(--accent2);text-align:center}
+  .loot-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+  .loot-item{background:var(--panel);border:2px solid var(--accent);border-radius:10px;padding:12px;text-align:center;cursor:pointer;transition:all .2s}
+  .loot-item:hover{transform:scale(1.05);box-shadow:0 4px 12px rgba(121,183,255,.3)}
+  .loot-item.claimed{opacity:.5;border-color:var(--line);cursor:default}
+  .loot-item.claimed:hover{transform:none;box-shadow:none}
+  .loot-icon{font-size:32px;margin-bottom:6px}
+  .loot-name{font-size:11px;color:var(--accent2)}
+  .loot-rarity{font-size:9px;color:var(--muted)}
+
+  /* Dungeon Map - Wizardry Style Grid (dynamic size via inline style) */
+  /* Viewport container - acts as a draggable window */
+  .dungeon-viewport{
+    width:100%;
+    height:calc(100vh - 220px);
+    overflow:hidden;
+    position:relative;
+    cursor:grab;
+    border:2px solid var(--line);
+    border-radius:12px;
+    background:var(--bg);
+  }
+  .dungeon-viewport.dragging{cursor:grabbing}
+  .dungeon-viewport.dragging .map-node{pointer-events:none}
+
+  .dungeon-map{
+    display:grid;
+    gap:10px;
+    padding:20px;
+    position:absolute;
+    top:50%;
+    left:50%;
+    transform:translate(-50%, -50%);
+    transition:none;
+  }
+
+  .map-node{width:60px;height:60px;background:var(--panel);border:2px solid var(--line);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:all .2s}
+  .map-node:hover{border-color:var(--accent);background:var(--btn)}
+  .map-node.current{border-color:var(--accent);background:var(--btn);box-shadow:0 0 12px rgba(121,183,255,.4);border-width:3px}
+  .map-node.cleared{background:var(--panel2);border-color:var(--success);opacity:.8}
+  .map-node.locked{display:none}
+  .map-node.locked:hover{background:var(--panel);border-color:var(--line)}
+  .map-node.visited{background:var(--panel2);opacity:.9}
+  .node-icon{font-size:20px}
+  .node-label{font-size:9px;color:var(--muted);margin-top:2px}
+
+  /* Dungeon connections */
+  .dungeon-map svg{position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+  .dungeon-map svg line{stroke:var(--line);stroke-width:2}
+  .map-node{z-index:1}
+
+  /* Toast notification */
+  .toast{position:absolute;left:50%;transform:translateX(-50%);bottom:20px;background:rgba(11,18,38,.95);border:1px solid var(--line);padding:10px 16px;border-radius:10px;color:var(--fg);font-size:12px;display:none;z-index:1000;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+
+  /* Responsive */
+  /* Quest Modal */
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.8);display:none;align-items:center;justify-content:center;z-index:1000}
+  .modal.active{display:flex}
+  .modal-content{background:var(--panel);border:2px solid var(--accent);border-radius:16px;padding:20px;max-width:350px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .modal-title{margin:0 0 12px 0;font-size:18px;color:var(--accent2);text-align:center}
+  .modal-description{margin:0 0 20px 0;font-size:13px;color:var(--fg);line-height:1.6;max-height:200px;overflow-y:auto}
+  .modal-buttons{display:flex;gap:10px;justify-content:center}
+  .modal-btn{padding:10px 24px;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all .2s}
+  .modal-btn.primary{background:var(--accent);color:#0b1020}
+  .modal-btn.primary:hover{background:#8cc5ff;transform:translateY(-2px)}
+  .modal-btn.secondary{background:var(--btn);color:var(--fg);border:1px solid var(--line)}
+  .modal-btn.secondary:hover{background:var(--btnHover)}
+
+  /* Conversation System */
+  .conversation-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:2000;padding-top:15%}
+  .conversation-overlay.active{display:flex}
+  .conversation-box{background:var(--panel);border:3px solid var(--accent);border-radius:16px;padding:16px;max-width:380px;width:90%;position:relative;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+  .conversation-avatar{position:absolute;right:20px;top:-80px;width:80px;height:80px;border:3px solid var(--accent);border-radius:12px;background:var(--panel2);overflow:hidden;box-shadow:0 4px 20px rgba(0,0,0,.5);transition:left .3s,right .3s}
+  .conversation-box.avatar-left .conversation-avatar{right:auto;left:20px}
+  .conversation-avatar img{width:100%;height:100%;object-fit:cover;object-position:center 20%}
+  .conversation-text{color:var(--fg);font-size:14px;line-height:1.6;min-height:60px;padding-right:10px}
+  .conversation-indicator{text-align:right;color:var(--muted);font-size:11px;margin-top:8px;animation:blink 1s infinite}
+  @keyframes blink{0%,50%,100%{opacity:1}25%,75%{opacity:0.3}}
+
+  /* Inventory Grid */
+  .inventory-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:8px;max-height:calc(100vh - 250px);overflow-y:auto}
+  .inventory-slot{aspect-ratio:1;background:var(--panel2);border:2px solid var(--line);border-radius:8px;position:relative;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;transition:all .2s}
+  .inventory-slot:hover{border-color:var(--accent);transform:scale(1.05)}
+  .inventory-slot.empty{opacity:0.4;cursor:default}
+  .inventory-slot.empty:hover{border-color:var(--line);transform:none}
+  .inventory-slot .slot-icon{font-size:32px;margin-bottom:4px}
+  .inventory-slot .slot-count{position:absolute;bottom:4px;right:4px;background:rgba(0,0,0,.8);color:var(--fg);font-size:10px;padding:2px 4px;border-radius:4px;font-weight:600}
+  .inventory-slot .slot-rarity{position:absolute;top:2px;right:2px;font-size:8px;padding:1px 3px;border-radius:3px;background:var(--accent);color:#fff}
+  .inventory-slot .slot-rarity.rare{background:#9b59b6}
+  .inventory-slot .slot-rarity.epic{background:#e74c3c}
+
+  /* Item Detail Modal */
+  .item-detail-modal{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:2500}
+  .item-detail-modal.active{display:flex}
+  .item-detail-content{background:var(--panel);border:3px solid var(--accent);border-radius:16px;padding:20px;max-width:350px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.7)}
+  .item-detail-icon{font-size:64px;text-align:center;margin-bottom:12px}
+  .item-detail-name{font-size:18px;font-weight:600;color:var(--accent2);text-align:center;margin-bottom:8px}
+  .item-detail-rarity{text-align:center;font-size:12px;color:var(--accent);margin-bottom:12px}
+  .item-detail-desc{font-size:13px;color:var(--fg);line-height:1.6;margin-bottom:16px;min-height:40px}
+  .item-detail-stats{background:var(--panel2);border-radius:8px;padding:10px;margin-bottom:16px}
+  .item-detail-stat{display:flex;justify-content:space-between;padding:4px 0;font-size:12px;color:var(--fg)}
+  .item-detail-buttons{display:flex;gap:8px;justify-content:center}
+  .item-detail-btn{flex:1;padding:10px;border:none;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s}
+  .item-detail-btn.use{background:var(--accent);color:#0b1020}
+  .item-detail-btn.use:hover{background:#8cc5ff;transform:translateY(-2px)}
+  .item-detail-btn.cancel{background:var(--btn);color:var(--fg);border:1px solid var(--line)}
+  .item-detail-btn.cancel:hover{background:var(--btnHover)}
+  .item-detail-btn.transfer{background:var(--success);color:#fff}
+  .item-detail-btn.transfer:hover{background:#45b87d;transform:translateY(-2px)}
+
+  @media (max-width:440px){
+    .viewport{margin:0;border-radius:0;border:none;max-width:100%;height:100%;aspect-ratio:auto}
+  }
+</style>
+</head>
+<body>
+<div class="viewport" role="application" aria-label="Project Hope Complete Mockup with Battle">
+
+  <!-- Title Screen -->
+  <div class="screen title-screen active" id="screen-title">
+    <h1>Project Hope<br>Complete Mockup</h1>
+    <div class="menu">
+      <button onclick="switchScreen('hub')">開始遊戲</button>
+      <button onclick="showToast('選項功能開發中')">選項</button>
+      <button onclick="switchScreen('credits')">Credit</button>
+      <button onclick="showToast('感謝遊玩！')">離開</button>
+    </div>
+  </div>
+
+  <!-- Hub Screen (營地主畫面) -->
+  <div class="screen" id="screen-hub">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+
+    <div class="content">
+      <div class="map">
+        <section class="pin">
+          <h3>星象殿堂</h3>
+          <span class="chip">角色圖鑑 / 更換</span>
+          <p>NPC：Archivis（神祇）</p>
+          <div class="cta"><button onclick="switchScreen('archive')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>布告欄</h3>
+          <span class="chip">任務接取</span>
+          <p>NPC：薔華 Shoka（奇幻）</p>
+          <div class="cta"><button onclick="switchScreen('board')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>連結中繼站</h3>
+          <span class="chip">組隊 / 連線</span>
+          <p>NPC：多蘭 Doran（人類）</p>
+          <div class="cta"><button onclick="switchScreen('linkhub')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>積穗倉庫</h3>
+          <span class="chip">倉儲 / 存放</span>
+          <p>NPC：布魯曼 Brumman（獸族）</p>
+          <div class="cta"><button onclick="switchScreen('vault')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>裝備舖</h3>
+          <span class="chip">買賣 / 鑑定</span>
+          <p>NPC：維拉 Veyra（惡魔）</p>
+          <div class="cta"><button onclick="switchScreen('shop')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>強化舖</h3>
+          <span class="chip">製作 / 分解 / 強化</span>
+          <p>NPC：托瓦德 Torvald（人類）</p>
+          <div class="cta"><button onclick="switchScreen('forge')">進入</button></div>
+        </section>
+
+        <section class="pin">
+          <h3>資源模擬場</h3>
+          <span class="chip">掛機採集</span>
+          <p>NPC：Rust-77（機甲）</p>
+          <div class="cta"><button onclick="switchScreen('sim')">進入</button></div>
+        </section>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="showToast('已在主畫面')">主畫面</button>
+      <button class="btn" onclick="showToast('說明文件')">說明</button>
+      <button class="btn" onclick="switchScreen('title')">返回標題</button>
+    </div>
+  </div>
+
+  <!-- Character Status Screen -->
+  <div class="screen" id="screen-status">
+    <div class="topbar">
+      <button class="iconbtn active" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-status" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content">
+      <div class="char-status-grid">
+        <div class="char-portrait"><img src="HoshiiAvatar2.png" alt="角色頭像"></div>
+        <div class="char-name">
+          <h3 id="player-name" style="font-size:20px">星井</h3>
+          <p id="player-info" style="font-size:10px;line-height:1.4">職業：MAFa / 星紋：潮夢 TI / Lv.1</p>
+        </div>
+        <div class="char-stats">
+          <div class="stat-item">
+            <span class="stat-label">攻擊</span>
+            <span class="stat-value" id="stat-atk">30</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">防禦</span>
+            <span class="stat-value" id="stat-def">25</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">智力</span>
+            <span class="stat-value" id="stat-int">15</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-label">速度</span>
+            <span class="stat-value" id="stat-spd">45</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="status-bars">
+        <div class="bar-item">
+          <div class="bar-label">
+            <span>HP 生命值</span>
+            <span id="hp-text">100 / 100</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill hp" id="hp-bar" style="width:100%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label">
+            <span>MP 魔力值</span>
+            <span id="mp-text">30 / 30</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill mp" id="mp-bar" style="width:100%"></div></div>
+        </div>
+        <div class="bar-item">
+          <div class="bar-label">
+            <span>EXP 經驗值</span>
+            <span id="exp-text">2340 / 3000</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill exp" id="exp-bar" style="width:78%"></div></div>
+        </div>
+      </div>
+
+      <div class="equipment-section">
+        <h4>裝備欄位</h4>
+        <div class="equipment-slots">
+          <div class="equip-slot" data-slot="mainHand">
+            <span class="equip-label">主手：</span>
+            <span class="equip-name" id="equip-mainHand">未裝備</span>
+          </div>
+          <div class="equip-slot" data-slot="armor">
+            <span class="equip-label">防具：</span>
+            <span class="equip-name" id="equip-armor">未裝備</span>
+          </div>
+          <div class="equip-slot" data-slot="subHand">
+            <span class="equip-label">副手：</span>
+            <span class="equip-name" id="equip-subHand">未裝備</span>
+          </div>
+        </div>
+
+        <h4 style="margin-top:12px">可用裝備</h4>
+        <div class="inventory-list" id="inventory-list">
+          <div class="inventory-item" data-item="sword1" data-type="mainHand" onclick="equipItem('sword1', 'mainHand')">
+            <span class="item-icon">⚔️</span>
+            <span class="item-name">新手之劍</span>
+            <span class="item-stat">+5 ATK</span>
+            <span class="equipped-tag" style="display:none">E</span>
+          </div>
+          <div class="inventory-item" data-item="staff1" data-type="mainHand" onclick="equipItem('staff1', 'mainHand')">
+            <span class="item-icon">🪄</span>
+            <span class="item-name">學徒法杖</span>
+            <span class="item-stat">+3 INT</span>
+            <span class="equipped-tag" style="display:none">E</span>
+          </div>
+          <div class="inventory-item" data-item="robe1" data-type="armor" onclick="equipItem('robe1', 'armor')">
+            <span class="item-icon">👘</span>
+            <span class="item-name">法師袍</span>
+            <span class="item-stat">+3 DEF +2 INT</span>
+            <span class="equipped-tag" style="display:none">E</span>
+          </div>
+          <div class="inventory-item" data-item="book1" data-type="subHand" onclick="equipItem('book1', 'subHand')">
+            <span class="item-icon">📖</span>
+            <span class="item-name">魔法書</span>
+            <span class="item-stat">+5 INT</span>
+            <span class="equipped-tag" style="display:none">E</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="battle-actions">
+        <h4>戰鬥動作設定（每回合執行3個動作）</h4>
+        <div class="action-selector">
+          <div class="action-row">
+            <label>動作 1：</label>
+            <select id="action1">
+              <option value="light">輕擊 (低傷害，快速)</option>
+              <option value="heavy">重擊 (高傷害，消耗MP)</option>
+              <option value="special">特擊 (特殊效果)</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <label>動作 2：</label>
+            <select id="action2">
+              <option value="light" selected>輕擊 (低傷害，快速)</option>
+              <option value="heavy">重擊 (高傷害，消耗MP)</option>
+              <option value="special">特擊 (特殊效果)</option>
+            </select>
+          </div>
+          <div class="action-row">
+            <label>動作 3：</label>
+            <select id="action3">
+              <option value="light">輕擊 (低傷害，快速)</option>
+              <option value="heavy" selected>重擊 (高傷害，消耗MP)</option>
+              <option value="special">特擊 (特殊效果)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-settings">
+        <h4>自動化設定</h4>
+        <div class="action-list">
+          <div class="action-item">
+            <span>自動戰鬥</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+          <div class="action-item">
+            <span>自動拾取</span>
+            <div class="toggle on" onclick="this.classList.toggle('on')"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">返回營地</button>
+    </div>
+  </div>
+
+  <!-- Bag Screen -->
+  <div class="screen" id="screen-bag">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn active" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-bag" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content" style="padding:12px">
+      <h2 style="text-align:center;color:var(--accent2);margin-bottom:12px">背包 (25格)</h2>
+      <div id="bag-grid" class="inventory-grid"></div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">返回營地</button>
+    </div>
+  </div>
+
+  <!-- Cards Screen -->
+  <div class="screen" id="screen-cards">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn active" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-cards" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content">
+      <h2 style="text-align:center;color:var(--muted);margin-top:40%">卡片圖鑑</h2>
+      <p style="text-align:center;color:var(--muted);font-size:12px">開發中...</p>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">返回營地</button>
+    </div>
+  </div>
+
+  <!-- Settings Screen -->
+  <div class="screen" id="screen-settings">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn active" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-settings" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content">
+      <h2 style="text-align:center;color:var(--muted);margin-top:40%">遊戲設定</h2>
+      <p style="text-align:center;color:var(--muted);font-size:12px">開發中...</p>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">返回營地</button>
+    </div>
+  </div>
+
+  <!-- Credits Screen -->
+  <div class="screen" id="screen-credits">
+    <div class="content" style="padding:40px 20px;text-align:center">
+      <h2 style="color:var(--accent2);margin-bottom:30px">製作人員名單</h2>
+
+      <div style="margin-bottom:20px">
+        <h3 style="color:var(--accent);font-size:14px;margin-bottom:8px">遊戲設計</h3>
+        <p style="color:var(--fg);font-size:12px;line-height:1.8">
+          遊戲企劃<br>
+          系統設計<br>
+          關卡設計
+        </p>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <h3 style="color:var(--accent);font-size:14px;margin-bottom:8px">程式開發</h3>
+        <p style="color:var(--fg);font-size:12px;line-height:1.8">
+          前端開發<br>
+          戰鬥系統<br>
+          UI實裝
+        </p>
+      </div>
+
+      <div style="margin-bottom:20px">
+        <h3 style="color:var(--accent);font-size:14px;margin-bottom:8px">美術設計</h3>
+        <p style="color:var(--fg);font-size:12px;line-height:1.8">
+          角色設計<br>
+          UI設計<br>
+          場景設計
+        </p>
+      </div>
+
+      <div style="margin-top:40px">
+        <p style="color:var(--muted);font-size:11px">
+          © 2025 Project Hope<br>
+          All Rights Reserved
+        </p>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('title')">返回標題</button>
+    </div>
+  </div>
+
+  <!-- Archive Building Screen -->
+  <div class="screen" id="screen-archive">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+
+    <div class="content">
+      <div class="building-detail">
+        <h2>星象殿堂 Celestial Archive</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">✨</div>
+          <div class="npc-info">
+            <h3>星象守秘者 Archivis</h3>
+            <p>種族：神祇 Deity</p>
+            <p style="margin-top:4px">銀白長髮、星辰斗篷、手持星盤，眼神如能窺見未來。</p>
+          </div>
+        </div>
+
+        <div class="feature-grid">
+          <div class="feature-card" onclick="showToast('角色圖鑑')">
+            <div class="icon">📖</div>
+            <div class="label">角色圖鑑</div>
+          </div>
+          <div class="feature-card" onclick="showToast('更換角色')">
+            <div class="icon">🔄</div>
+            <div class="label">更換角色</div>
+          </div>
+          <div class="feature-card" onclick="showToast('映照記錄')">
+            <div class="icon">📜</div>
+            <div class="label">映照記錄</div>
+          </div>
+          <div class="feature-card" onclick="showToast('星象檢索')">
+            <div class="icon">🔍</div>
+            <div class="label">星象檢索</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">離開</button>
+    </div>
+  </div>
+
+  <!-- Board Building Screen (布告欄 - 任務列表) -->
+  <div class="screen" id="screen-board">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+
+    <div class="content">
+      <div class="building-detail">
+        <h2>布告欄 Topic Board</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">🌹</div>
+          <div class="npc-info">
+            <h3>經紀人薔華 Shoka</h3>
+            <p>種族：奇幻 Fantasy</p>
+            <p style="margin-top:4px">華麗經紀人風，手持記事板與水晶筆，帶荊棘花紋飾。</p>
+          </div>
+        </div>
+
+        <h3 style="color:var(--accent);margin:12px 0 8px 0">可接取任務</h3>
+        <div class="quest-list">
+          <div class="quest-item" onclick="showQuestModal('L1-1')">
+            <div class="quest-info">
+              <h4>L1-1 初探森林</h4>
+              <p>難度：★☆☆☆☆ · 推薦等級：1</p>
+            </div>
+            <button class="btn primary">查看</button>
+          </div>
+          <div class="quest-item" onclick="showQuestModal('L1-2')">
+            <div class="quest-info">
+              <h4>L1-2 廢墟調查</h4>
+              <p>難度：★★☆☆☆ · 推薦等級：3</p>
+            </div>
+            <button class="btn primary">查看</button>
+          </div>
+          <div class="quest-item" onclick="showQuestModal('L1-3')">
+            <div class="quest-info">
+              <h4>L1-3 守衛據點</h4>
+              <p>難度：★★☆☆☆ · 推薦等級：5</p>
+            </div>
+            <button class="btn primary">查看</button>
+          </div>
+          <div class="quest-item" onclick="startQuest('L2-1')">
+            <div class="quest-info">
+              <h4>L2-1 深入洞窟</h4>
+              <p>難度：★★★☆☆ · 推薦等級：12</p>
+            </div>
+            <button class="btn primary">出發</button>
+          </div>
+          <div class="quest-item" onclick="startQuest('L2-2')">
+            <div class="quest-info">
+              <h4>L2-2 暗影追蹤</h4>
+              <p>難度：★★★☆☆ · 推薦等級：15</p>
+            </div>
+            <button class="btn primary">出發</button>
+          </div>
+          <div class="quest-item" onclick="startQuest('L2-3')">
+            <div class="quest-info">
+              <h4>L2-3 古代遺跡</h4>
+              <p>難度：★★★★☆ · 推薦等級：18</p>
+            </div>
+            <button class="btn primary">出發</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">離開</button>
+    </div>
+  </div>
+
+  <!-- Battle Screen -->
+  <div class="screen" id="screen-battle">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-battle" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content" style="padding:8px;display:flex;flex-direction:column;gap:8px">
+      <!-- Battle Area -->
+      <div class="battle-area">
+        <!-- Enemies (Left Side) -->
+        <div class="battle-side enemies" id="enemies-container">
+          <div class="battle-char enemy" id="enemy1">
+            <div class="battle-char-header">
+              <div class="battle-char-portrait">
+                <div class="battle-char-icon">🟢</div>
+              </div>
+              <div class="battle-char-info">
+                <div class="name">史萊姆</div>
+                <div class="details">普通怪物 / Lv.1</div>
+              </div>
+            </div>
+            <div class="battle-char-hp">HP: <span id="enemy1-hp">50/50</span></div>
+            <div class="battle-hp-bar">
+              <div class="battle-hp-fill" id="enemy1-hp-bar" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Party (Right Side) -->
+        <div class="battle-side party" id="party-container">
+          <div class="battle-char active" id="player1">
+            <div class="battle-char-header">
+              <div class="battle-char-portrait">
+                <img src="HoshiiAvatar2.png" alt="星井">
+              </div>
+              <div class="battle-char-info">
+                <div class="name">星井</div>
+                <div class="details">MAFa / 潮夢 TI / Lv.1</div>
+              </div>
+            </div>
+            <div class="battle-char-hp">HP: <span id="player1-hp">100/100</span></div>
+            <div class="battle-hp-bar">
+              <div class="battle-hp-fill" id="player1-hp-bar" style="width:100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Battle Log -->
+      <div class="battle-log" id="battle-log">
+        <div class="log-entry system">戰鬥開始！</div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="showToast('自動戰鬥進行中...')">加速</button>
+      <button class="btn" onclick="showToast('戰鬥無法暫停')">暫停</button>
+    </div>
+  </div>
+
+  <!-- Post-Battle Screen (Loot) -->
+  <div class="screen" id="screen-loot">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+      <button class="iconbtn" id="back-to-dungeon-btn-loot" onclick="switchScreen('dungeon')" style="margin-left:auto;background:var(--accent);color:#0b1020">返回迷宮</button>
+    </div>
+
+    <div class="content">
+      <div class="loot-display">
+        <h2 class="loot-title">✨ 戰利品 ✨</h2>
+        <p style="text-align:center;color:var(--muted);font-size:12px">點擊領取物品</p>
+
+        <div class="loot-grid" id="loot-container">
+          <!-- Loot items will be dynamically generated -->
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn primary" onclick="switchScreen('dungeon')">繼續探索</button>
+      <button class="btn" onclick="switchScreen('hub')">返回營地</button>
+    </div>
+  </div>
+
+  <!-- Dungeon Map Screen -->
+  <div class="screen" id="screen-dungeon">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+
+    <div class="content">
+      <h2 style="text-align:center;color:var(--accent2);margin-bottom:8px" id="dungeon-title">迷宮探索</h2>
+      <p style="text-align:center;color:var(--muted);font-size:11px;margin-bottom:16px">點擊相鄰節點繼續探索 | 拖拽地圖移動視圖</p>
+
+      <div class="dungeon-viewport" id="dungeon-viewport">
+        <div class="dungeon-map" id="dungeon-map-container">
+          <!-- SVG for connections -->
+          <svg id="dungeon-connections"></svg>
+          <!-- Nodes will be dynamically generated here -->
+        </div>
+      </div>
+    </div>
+
+    <div class="bottombar">
+      <button class="btn" onclick="switchScreen('hub')">離開迷宮</button>
+    </div>
+  </div>
+
+  <!-- Other Building Screens (LinkHub, Vault, Shop, Forge, Sim) -->
+  <div class="screen" id="screen-linkhub">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+    <div class="content">
+      <div class="building-detail">
+        <h2>連結中繼站 Link Hub</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">🍺</div>
+          <div class="npc-info">
+            <h3>酒館主多蘭 Doran</h3>
+            <p>種族：人類 Human</p>
+            <p style="margin-top:4px">中年、鬍渣與圍裙，手持木杯，門口有全息看板。</p>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card" onclick="showToast('組隊系統')"><div class="icon">👥</div><div class="label">組隊系統</div></div>
+          <div class="feature-card" onclick="showToast('AI隊友')"><div class="icon">🤖</div><div class="label">AI隊友</div></div>
+          <div class="feature-card" onclick="showToast('玩家連線')"><div class="icon">🌐</div><div class="label">玩家連線</div></div>
+          <div class="feature-card" onclick="showToast('酒館名單')"><div class="icon">📋</div><div class="label">酒館名單</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn" onclick="switchScreen('hub')">離開</button></div>
+  </div>
+
+  <div class="screen" id="screen-vault">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+    <div class="content" style="padding:12px">
+      <h2 style="text-align:center;color:var(--accent2);margin-bottom:12px">積穗倉庫 (200格)</h2>
+      <div style="text-align:center;margin-bottom:12px">
+        <button class="btn" onclick="sortVault('type')">按類型</button>
+        <button class="btn" onclick="sortVault('rarity')">按稀有度</button>
+        <button class="btn" onclick="sortVault('name')">按名稱</button>
+      </div>
+      <div id="vault-grid" class="inventory-grid"></div>
+    </div>
+    <div class="bottombar"><button class="btn" onclick="switchScreen('hub')">離開</button></div>
+  </div>
+
+  <div class="screen" id="screen-shop">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+    <div class="content">
+      <div class="building-detail">
+        <h2>裝備舖 Gear Shop</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">😈</div>
+          <div class="npc-info">
+            <h3>惡魔商人維拉 Veyra</h3>
+            <p>種族：惡魔 Demon</p>
+            <p style="margin-top:4px">黑角紅眼、華美衣著，攤位掛滿護符與武器。</p>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card" onclick="showToast('裝備買賣')"><div class="icon">💰</div><div class="label">裝備買賣</div></div>
+          <div class="feature-card" onclick="showToast('裝備鑑定')"><div class="icon">🔍</div><div class="label">裝備鑑定</div></div>
+          <div class="feature-card" onclick="showToast('每日清單')"><div class="icon">🔄</div><div class="label">每日清單</div></div>
+          <div class="feature-card" onclick="showToast('稀有商品')"><div class="icon">✨</div><div class="label">稀有商品</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn" onclick="switchScreen('hub')">離開</button></div>
+  </div>
+
+  <div class="screen" id="screen-forge">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+    <div class="content">
+      <div class="building-detail">
+        <h2>強化舖 Forge Studio</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">🔨</div>
+          <div class="npc-info">
+            <h3>工坊匠托瓦德 Torvald</h3>
+            <p>種族：人類 Human</p>
+            <p style="margin-top:4px">鍛造圍裙、滿手煤灰、工具帶齊全。</p>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card" onclick="showToast('裝備製作')"><div class="icon">⚒️</div><div class="label">裝備製作</div></div>
+          <div class="feature-card" onclick="showToast('素材分解')"><div class="icon">♻️</div><div class="label">素材分解</div></div>
+          <div class="feature-card" onclick="showToast('裝備強化')"><div class="icon">⬆️</div><div class="label">裝備強化</div></div>
+          <div class="feature-card" onclick="showToast('特效洗練')"><div class="icon">✨</div><div class="label">特效洗練</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn" onclick="switchScreen('hub')">離開</button></div>
+  </div>
+
+  <div class="screen" id="screen-sim">
+    <div class="topbar">
+      <button class="iconbtn" onclick="switchScreen('status')">狀態</button>
+      <button class="iconbtn" onclick="switchScreen('bag')">背包</button>
+      <button class="iconbtn" onclick="switchScreen('cards')">卡片</button>
+      <button class="iconbtn" onclick="switchScreen('settings')">設定</button>
+    </div>
+    <div class="content">
+      <div class="building-detail">
+        <h2>資源模擬場 Resource Sim</h2>
+        <div class="npc-card">
+          <div class="npc-avatar">🤖</div>
+          <div class="npc-info">
+            <h3>採集單位 Rust-77</h3>
+            <p>種族：機甲 Mechs</p>
+            <p style="margin-top:4px">老舊採集機，機殼斑駁，插滿感應器與農具。</p>
+          </div>
+        </div>
+        <div class="feature-grid">
+          <div class="feature-card" onclick="showToast('掛機採集')"><div class="icon">⏱️</div><div class="label">掛機採集</div></div>
+          <div class="feature-card" onclick="showToast('產線配方')"><div class="icon">⚙️</div><div class="label">產線配方</div></div>
+          <div class="feature-card" onclick="showToast('升級欄位')"><div class="icon">📈</div><div class="label">升級欄位</div></div>
+          <div class="feature-card" onclick="showToast('收取資源')"><div class="icon">📥</div><div class="label">收取資源</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="bottombar"><button class="btn" onclick="switchScreen('hub')">離開</button></div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast"></div>
+
+  <!-- Quest Description Modal -->
+  <div class="modal" id="quest-modal">
+    <div class="modal-content">
+      <h3 class="modal-title" id="modal-quest-title">任務標題</h3>
+      <div class="modal-description" id="modal-quest-description">
+        任務描述內容...
+      </div>
+      <div class="modal-buttons">
+        <button class="modal-btn secondary" onclick="closeQuestModal()">取消</button>
+        <button class="modal-btn primary" onclick="startQuest()">出發</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conversation Overlay -->
+  <div class="conversation-overlay" id="conversation-overlay" onclick="advanceConversation()">
+    <div class="conversation-box">
+      <div class="conversation-avatar" id="conversation-avatar">
+        <img src="HoshiiAvatar2.png" alt="Speaker">
+      </div>
+      <div class="conversation-text" id="conversation-text">
+        對話內容...
+      </div>
+      <div class="conversation-indicator">▼ 點擊繼續</div>
+    </div>
+  </div>
+
+  <!-- Item Detail Modal -->
+  <div class="item-detail-modal" id="item-detail-modal" onclick="if(event.target === this) closeItemDetail()">
+    <div class="item-detail-content">
+      <div class="item-detail-icon" id="item-icon">📦</div>
+      <div class="item-detail-name" id="item-name">物品名稱</div>
+      <div class="item-detail-rarity" id="item-rarity">普通</div>
+      <div class="item-detail-desc" id="item-desc">物品描述...</div>
+      <div class="item-detail-stats" id="item-stats" style="display:none"></div>
+      <div class="item-detail-buttons" id="item-buttons"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ========== GAME STATE ==========
+const gameState = {
+  currentQuest: '',
+  player: {
+    name: '星井',
+    job: 'MAFa',
+    sigil: '潮夢 TI',
+    level: 1,
+    hp: 100,
+    maxHp: 100,
+    mp: 30,
+    maxMp: 30,
+    pow: 30,
+    def: 25,
+    int: 15,
+    dex: 45,
+    eva: 40,
+    atk: 30,  // Physical attack (POW)
+    spd: 45,  // Speed (DEX based)
+    actions: ['light', 'light', 'heavy'],
+    equipment: {
+      mainHand: null,
+      armor: null,
+      subHand: null
+    },
+    inventory: []
+  },
+  bag: [], // 25 slots max, items with stackable counts
+  vault: [], // 200 slots max
+  enemies: [],
+  battleLog: [],
+  dungeonProgress: {x: 1, y: 3, cleared: []},
+  loot: [],
+  currentMap: 'L1-1',
+  // Quest data
+  questData: {
+    'L1-1': {
+      title: '任務 L1-1：初次探索',
+      description: '這是你的第一次冒險。前往附近的洞穴，清除入口的史萊姆。這將是一次簡單的試煉，幫助你熟悉戰鬥系統。',
+      hasConversation: false
+    },
+    'L1-2': {
+      title: '任務 L1-2：精靈之森',
+      description: '森林深處出現了調皮的綠精靈，牠們偷走了村民的物品。前往森林，教訓這些小傢伙並取回失物。',
+      hasConversation: false
+    },
+    'L1-3': {
+      title: '任務 L1-3：洞窟危機',
+      description: '有村民報告在洞窟深處聽到奇怪的聲音。當地的守衛托瓦德請求你的幫助，前往調查並消除威脅。',
+      hasConversation: true,
+      conversation: [
+        {speaker: '星井', avatar: 'HoshiiAvatar2.png', text: '交給我吧！', isPlayer: true},
+        {speaker: 'Char003', avatar: 'Char003.png', text: '拜託你了！', isPlayer: false}
+      ]
+    }
+  },
+  conversationIndex: 0,
+  // Dungeon maps for different levels
+  dungeonMaps: {
+    'L1-1': {
+      size: {cols: 5, rows: 5},
+      start: '1-3',
+      nodes: {
+        '1-3': {icon: '🎯', label: '起點', type: 'start'},
+        '2-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '2-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-2': {icon: '💰', label: '寶箱', type: 'treasure'},
+        '3-1': {icon: '❌', label: '死路', type: 'dead'},
+        '3-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '4-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '2-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-5': {icon: '💊', label: '休息點', type: 'rest'},
+        '4-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '5-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '5-3': {icon: '👑', label: 'BOSS', type: 'boss'}
+      },
+      connections: {
+        '1-3': ['2-3'],
+        '2-3': ['1-3', '2-2', '3-3', '2-4'],
+        '2-2': ['2-3', '3-2'],
+        '3-2': ['2-2', '3-1'],
+        '3-1': ['3-2'],
+        '3-3': ['2-3', '4-3'],
+        '4-3': ['3-3', '5-3'],
+        '2-4': ['2-3', '3-4'],
+        '3-4': ['2-4', '4-4', '3-5'],
+        '3-5': ['3-4'],
+        '4-4': ['3-4', '5-4'],
+        '5-4': ['4-4', '5-3'],
+        '5-3': ['5-4', '4-3']
+      }
+    },
+    'L1-2': {
+      size: {cols: 6, rows: 4},
+      start: '1-2',
+      nodes: {
+        '1-2': {icon: '🎯', label: '起點', type: 'start'},
+        '2-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-1': {icon: '💰', label: '寶箱', type: 'treasure'},
+        '3-3': {icon: '💰', label: '寶箱', type: 'treasure'},
+        '4-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '4-1': {icon: '❌', label: '死路', type: 'dead'},
+        '5-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '5-3': {icon: '💊', label: '休息點', type: 'rest'},
+        '6-2': {icon: '👑', label: 'BOSS', type: 'boss'}
+      },
+      connections: {
+        '1-2': ['2-2'],
+        '2-2': ['1-2', '3-2'],
+        '3-2': ['2-2', '3-1', '3-3', '4-2'],
+        '3-1': ['3-2'],
+        '3-3': ['3-2'],
+        '4-2': ['3-2', '4-1', '5-2'],
+        '4-1': ['4-2'],
+        '5-2': ['4-2', '5-3', '6-2'],
+        '5-3': ['5-2'],
+        '6-2': ['5-2']
+      }
+    },
+    'L1-3': {
+      size: {cols: 7, rows: 5},
+      start: '1-3',
+      nodes: {
+        '1-3': {icon: '🎯', label: '起點', type: 'start'},
+        '2-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '2-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '2-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '3-2': {icon: '💰', label: '寶箱', type: 'treasure'},
+        '3-4': {icon: '💊', label: '休息點', type: 'rest'},
+        '4-2': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '4-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '4-4': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '5-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '5-2': {icon: '❌', label: '死路', type: 'dead'},
+        '5-4': {icon: '💰', label: '寶箱', type: 'treasure'},
+        '6-3': {icon: '⚔️', label: '戰鬥', type: 'battle'},
+        '7-3': {icon: '👑', label: 'BOSS', type: 'boss'}
+      },
+      connections: {
+        '1-3': ['2-3'],
+        '2-3': ['1-3', '2-2', '2-4'],
+        '2-2': ['2-3', '3-2'],
+        '2-4': ['2-3', '3-4'],
+        '3-2': ['2-2', '4-2'],
+        '3-4': ['2-4', '4-4'],
+        '4-2': ['3-2', '5-2', '4-3'],
+        '4-3': ['4-2', '4-4', '5-3'],
+        '4-4': ['3-4', '4-3', '5-4'],
+        '5-3': ['4-3', '6-3'],
+        '5-2': ['4-2'],
+        '5-4': ['4-4'],
+        '6-3': ['5-3', '7-3'],
+        '7-3': ['6-3']
+      }
+    }
+  }
+};
+
+// ========== EQUIPMENT SYSTEM ==========
+function equipItem(itemId, slotType) {
+  const item = getItemData(itemId);
+  if (!item) return;
+
+  // Unequip old item in this slot
+  const oldItem = gameState.player.equipment[slotType];
+  if (oldItem) {
+    // Remove "E" tag from old item
+    const oldItemEl = document.querySelector(`[data-item="${oldItem}"]`);
+    if (oldItemEl) {
+      oldItemEl.querySelector('.equipped-tag').style.display = 'none';
+    }
+  }
+
+  // Equip new item
+  gameState.player.equipment[slotType] = itemId;
+
+  // Update UI - show equipped slot
+  const slotNameEl = document.getElementById(`equip-${slotType}`);
+  if (slotNameEl) {
+    slotNameEl.textContent = `${item.icon} ${item.name}`;
+  }
+
+  // Show "E" tag on equipped item
+  const itemEl = document.querySelector(`[data-item="${itemId}"]`);
+  if (itemEl) {
+    itemEl.querySelector('.equipped-tag').style.display = 'inline-block';
+  }
+
+  showToast(`已裝備：${item.name}`);
+}
+
+function getItemData(itemId) {
+  const items = {
+    // Starter equipment
+    'sword1': {name: '新手之劍', icon: '⚔️', type: 'mainHand', atk: 5, rarity: '普通'},
+    'staff1': {name: '學徒法杖', icon: '🪄', type: 'mainHand', int: 3, rarity: '普通'},
+    'robe1': {name: '法師袍', icon: '👘', type: 'armor', def: 3, int: 2, rarity: '普通'},
+    'book1': {name: '魔法書', icon: '📖', type: 'subHand', int: 5, rarity: '普通'},
+
+    // Enhanced main hand weapons
+    'sword2': {name: '精鋼劍', icon: '⚔️', type: 'mainHand', atk: 12, rarity: '稀有'},
+    'staff2': {name: '魔導法杖', icon: '🪄', type: 'mainHand', int: 8, atk: 3, rarity: '稀有'},
+    'staff3': {name: '星隕杖', icon: '✨', type: 'mainHand', int: 15, atk: 5, rarity: '史詩'},
+    'sword3': {name: '龍牙劍', icon: '⚔️', type: 'mainHand', atk: 20, def: 3, rarity: '史詩'},
+
+    // Enhanced armor
+    'armor2': {name: '騎士鎧甲', icon: '🛡️', type: 'armor', def: 8, rarity: '稀有'},
+    'armor3': {name: '祕法長袍', icon: '👘', type: 'armor', def: 6, int: 5, rarity: '稀有'},
+    'armor4': {name: '暗影披風', icon: '🦇', type: 'armor', def: 10, spd: 5, rarity: '史詩'},
+    'armor5': {name: '賢者法衣', icon: '✨', type: 'armor', def: 8, int: 10, rarity: '史詩'},
+
+    // Enhanced sub hand
+    'shield2': {name: '鐵盾', icon: '🛡️', type: 'subHand', def: 6, rarity: '稀有'},
+    'book2': {name: '智慧之書', icon: '📖', type: 'subHand', int: 10, rarity: '稀有'},
+    'orb1': {name: '魔力寶珠', icon: '🔮', type: 'subHand', int: 12, mp: 10, rarity: '史詩'},
+    'shield3': {name: '神聖之盾', icon: '🛡️', type: 'subHand', def: 12, hp: 20, rarity: '史詩'}
+  };
+  return items[itemId] || null;
+}
+
+// ========== SCREEN MANAGEMENT ==========
+function switchScreen(screenId) {
+  console.log('switchScreen called with:', screenId);
+  const screens = document.querySelectorAll('.screen');
+  screens.forEach(s => s.classList.remove('active'));
+
+  const target = document.getElementById('screen-' + screenId);
+  if (target) {
+    target.classList.add('active');
+    console.log('Screen activated:', screenId, 'display:', window.getComputedStyle(target).display);
+  } else {
+    console.error('Screen not found:', 'screen-' + screenId);
+  }
+
+  updateTopbarActive(screenId);
+}
+
+function updateTopbarActive(screenId) {
+  const activeScreen = document.querySelector('.screen.active');
+  if (!activeScreen) return;
+
+  const buttons = activeScreen.querySelectorAll('.topbar .iconbtn');
+  buttons.forEach(btn => {
+    btn.classList.remove('active');
+    const onclick = btn.getAttribute('onclick');
+    if (onclick && onclick.includes(`'${screenId}'`)) {
+      btn.classList.add('active');
+    }
+  });
+}
+
+// ========== TOAST ==========
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.style.display = 'block';
+
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => {
+    toast.style.display = 'none';
+  }, 2000);
+}
+
+// ========== QUEST SYSTEM ==========
+function showQuestModal(questId) {
+  const quest = gameState.questData[questId];
+  if (!quest) {
+    showToast('任務資料不存在');
+    return;
+  }
+
+  gameState.currentQuest = questId;
+
+  // Update modal content
+  document.getElementById('modal-quest-title').textContent = quest.title;
+  document.getElementById('modal-quest-description').textContent = quest.description;
+
+  // Show modal
+  document.getElementById('quest-modal').classList.add('active');
+}
+
+function closeQuestModal() {
+  document.getElementById('quest-modal').classList.remove('active');
+  // DON'T clear currentQuest here - it's needed for conversation/dungeon flow
+}
+
+function startQuest() {
+  const questId = gameState.currentQuest;
+  console.log('=== startQuest called ===', questId);
+  if (!questId) return;
+
+  // Close modal
+  closeQuestModal();
+
+  // Check if quest has conversation
+  const quest = gameState.questData[questId];
+  console.log('Quest data:', quest);
+  if (quest && quest.hasConversation) {
+    console.log('Starting conversation...');
+    startConversation(quest.conversation);
+  } else {
+    console.log('Entering dungeon directly...');
+    // Directly enter dungeon
+    enterDungeon(questId);
+  }
+}
+
+function enterDungeon(questId) {
+  console.log('=== enterDungeon called ===');
+  console.log('questId:', questId);
+  console.log('gameState.currentQuest before:', gameState.currentQuest);
+
+  gameState.currentQuest = questId;
+  console.log('gameState.currentQuest after:', gameState.currentQuest);
+
+  // dungeonProgress will be set correctly by initDungeonMap
+
+  // Get player actions from UI
+  gameState.player.actions = [
+    document.getElementById('action1').value,
+    document.getElementById('action2').value,
+    document.getElementById('action3').value
+  ];
+  console.log('Player actions:', gameState.player.actions);
+
+  showToast(`開始任務：${questId}`);
+
+  // Initialize dungeon map (will set dungeonProgress correctly)
+  console.log('About to call initDungeonMap...');
+  initDungeonMap(questId);
+  console.log('initDungeonMap completed');
+
+  // Go to dungeon screen
+  console.log('About to switch to dungeon screen...');
+  switchScreen('dungeon');
+  console.log('=== enterDungeon completed ===');
+}
+
+// ========== CONVERSATION SYSTEM ==========
+function startConversation(conversationData) {
+  console.log('=== startConversation called ===');
+  console.log('Conversation data:', conversationData);
+
+  if (!conversationData || conversationData.length === 0) {
+    console.log('No conversation data, entering dungeon...');
+    enterDungeon(gameState.currentQuest);
+    return;
+  }
+
+  // Store conversation data
+  gameState.currentConversation = conversationData;
+  gameState.conversationIndex = 0;
+
+  console.log('Showing first dialogue...');
+  // Show first dialogue
+  showDialogue();
+}
+
+function showDialogue() {
+  const conv = gameState.currentConversation;
+  const index = gameState.conversationIndex;
+
+  if (!conv || index >= conv.length) {
+    // Conversation finished, enter dungeon
+    endConversation();
+    return;
+  }
+
+  const dialogue = conv[index];
+
+  // Update avatar
+  const avatarImg = document.querySelector('#conversation-avatar img');
+  avatarImg.src = dialogue.avatar;
+
+  // Update text
+  document.getElementById('conversation-text').textContent = dialogue.text;
+
+  // Update avatar position based on speaker
+  const conversationBox = document.querySelector('.conversation-box');
+  if (dialogue.isPlayer) {
+    // Player speaks: avatar on right
+    conversationBox.classList.remove('avatar-left');
+  } else {
+    // NPC speaks: avatar on left
+    conversationBox.classList.add('avatar-left');
+  }
+
+  // Show conversation overlay
+  document.getElementById('conversation-overlay').classList.add('active');
+}
+
+function advanceConversation() {
+  gameState.conversationIndex++;
+  console.log('=== advanceConversation ===', 'Index:', gameState.conversationIndex);
+
+  const conv = gameState.currentConversation;
+  if (gameState.conversationIndex >= conv.length) {
+    // Conversation finished
+    console.log('Conversation finished, ending...');
+    endConversation();
+  } else {
+    // Show next dialogue
+    console.log('Showing next dialogue...');
+    showDialogue();
+  }
+}
+
+function endConversation() {
+  console.log('=== endConversation called ===');
+
+  // Hide conversation overlay
+  const overlay = document.getElementById('conversation-overlay');
+  overlay.classList.remove('active');
+  console.log('Conversation overlay hidden, display:', window.getComputedStyle(overlay).display);
+
+  // Clean up conversation state first
+  gameState.currentConversation = null;
+  gameState.conversationIndex = 0;
+
+  // Add a small delay to ensure overlay is fully hidden before entering dungeon
+  console.log('Waiting 100ms before entering dungeon...');
+  setTimeout(() => {
+    console.log('Now calling enterDungeon with:', gameState.currentQuest);
+    enterDungeon(gameState.currentQuest);
+  }, 100);
+}
+
+function initDungeonMap(questId) {
+  console.log('=== Initializing dungeon map:', questId, '===');
+
+  // Get container first
+  const container = document.getElementById('dungeon-map-container');
+
+  // STEP 1: Complete cleanup - remove all children manually to ensure clean state
+  console.log('Step 1: Clearing container...');
+  while (container.firstChild) {
+    container.removeChild(container.firstChild);
+  }
+
+  // Force a reflow to ensure DOM is updated
+  void container.offsetHeight;
+  console.log('Container cleared and reflowed');
+
+  // STEP 2: Reset all game state BEFORE any DOM operations
+  console.log('Step 2: Resetting game state...');
+  gameState.currentMap = questId;
+  const mapData = gameState.dungeonMaps[questId];
+  if (!mapData) {
+    console.error('Map not found:', questId);
+    return;
+  }
+
+  // Get starting position and reset dungeon progress
+  const [startX, startY] = mapData.start.split('-').map(Number);
+  console.log('Starting position:', startX, startY);
+
+  // Create BRAND NEW dungeonProgress object
+  gameState.dungeonProgress = {
+    x: startX,
+    y: startY,
+    cleared: []
+  };
+  console.log('Dungeon progress reset:', JSON.stringify(gameState.dungeonProgress));
+
+  // STEP 3: Set dungeon title
+  document.getElementById('dungeon-title').textContent = `任務：${questId}`;
+
+  // STEP 4: Setup container grid
+  console.log('Step 3: Setting up grid...');
+  container.style.gridTemplateColumns = `repeat(${mapData.size.cols}, 60px)`;
+  container.style.gridTemplateRows = `repeat(${mapData.size.rows}, 60px)`;
+
+  // STEP 5: Generate ALL nodes - but intelligently set their initial state
+  console.log('Step 4: Generating', Object.keys(mapData.nodes).length, 'nodes...');
+  const nodeKeys = Object.keys(mapData.nodes);
+  const startKey = mapData.start;
+  const adjacentToStart = mapData.connections[startKey] || [];
+
+  console.log('Start node key:', startKey);
+  console.log('Adjacent nodes:', adjacentToStart);
+
+  nodeKeys.forEach((nodeKey, index) => {
+    const [x, y] = nodeKey.split('-').map(Number);
+    const nodeData = mapData.nodes[nodeKey];
+
+    const nodeDiv = document.createElement('div');
+    nodeDiv.id = `node-${nodeKey}`;
+
+    // Determine initial state based on position
+    const isStartNode = (nodeKey === startKey);
+    const isAdjacentToStart = adjacentToStart.includes(nodeKey);
+
+    // Set class based on node type
+    if (isStartNode) {
+      nodeDiv.className = 'map-node current';  // Start node is current, not locked
+      console.log(`  Node ${index + 1}: ${nodeKey} - START NODE (current)`);
+    } else if (isAdjacentToStart) {
+      nodeDiv.className = 'map-node';  // Adjacent nodes are unlocked but not locked
+      console.log(`  Node ${index + 1}: ${nodeKey} - ADJACENT (unlocked)`);
+    } else {
+      nodeDiv.className = 'map-node locked';  // All others are locked (hidden)
+      console.log(`  Node ${index + 1}: ${nodeKey} - locked`);
+    }
+
+    // Set all data attributes
+    nodeDiv.dataset.x = x;
+    nodeDiv.dataset.y = y;
+    nodeDiv.dataset.realIcon = nodeData.icon;
+    nodeDiv.dataset.realLabel = nodeData.label;
+    nodeDiv.dataset.type = nodeData.type;
+
+    // Set grid position
+    nodeDiv.style.gridColumn = x;
+    nodeDiv.style.gridRow = y;
+
+    // Set click handler
+    nodeDiv.onclick = () => selectNode(x, y);
+
+    // Create icon and label
+    const iconDiv = document.createElement('div');
+    iconDiv.className = 'node-icon';
+
+    const labelDiv = document.createElement('div');
+    labelDiv.className = 'node-label';
+
+    // Set content based on node state
+    if (isStartNode) {
+      // Start node shows real icon and label
+      iconDiv.textContent = nodeData.icon;
+      labelDiv.textContent = nodeData.label;
+    } else {
+      // All other nodes (locked or unlocked) show question mark
+      iconDiv.textContent = '❓';
+      labelDiv.textContent = '未知';
+    }
+
+    nodeDiv.appendChild(iconDiv);
+    nodeDiv.appendChild(labelDiv);
+    container.appendChild(nodeDiv);
+  });
+
+  console.log('All nodes generated');
+
+  // Verify nodes are in DOM
+  const visibleNodes = container.querySelectorAll('.map-node:not(.locked)');
+  const allNodes = container.querySelectorAll('.map-node');
+  console.log(`Verification: ${allNodes.length} total nodes, ${visibleNodes.length} visible nodes`);
+  visibleNodes.forEach(node => {
+    console.log('  Visible node:', node.id, 'class:', node.className);
+  });
+
+  // STEP 6: Create SVG layer for connections (after nodes so it's on top in DOM but styled to be behind)
+  console.log('Step 5: Creating SVG layer...');
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.id = 'dungeon-connections';
+  container.appendChild(svg);
+
+  // STEP 7: Draw connections
+  console.log('Step 6: Drawing connections...');
+  drawDungeonConnections();
+
+  console.log('=== Dungeon map initialization complete ===');
+  console.log('Container children count:', container.children.length);
+  console.log('Container display:', window.getComputedStyle(container).display);
+
+  // Initialize drag functionality
+  initDungeonMapDrag();
+}
+
+// ========== DUNGEON MAP DRAG FUNCTIONALITY ==========
+// Store drag state globally to persist across drags
+const dungeonDragState = {
+  isMouseDown: false,
+  isDragging: false,
+  hasMoved: false,
+  startX: 0,
+  startY: 0,
+  currentTranslateX: 0,
+  currentTranslateY: 0,
+  translateX: 0,
+  translateY: 0,
+  initialized: false
+};
+
+function initDungeonMapDrag() {
+  const viewport = document.getElementById('dungeon-viewport');
+  const mapContainer = document.getElementById('dungeon-map-container');
+
+  const DRAG_THRESHOLD = 5; // pixels - only start dragging after moving this distance
+
+  const updateMapPosition = () => {
+    // Combine the centering transform with drag offset
+    mapContainer.style.transform = `translate(calc(-50% + ${dungeonDragState.translateX}px), calc(-50% + ${dungeonDragState.translateY}px))`;
+  };
+
+  // Prevent duplicate initialization
+  if (dungeonDragState.initialized) {
+    console.log('Drag already initialized, resetting position');
+    // Reset position for new map
+    dungeonDragState.translateX = 0;
+    dungeonDragState.translateY = 0;
+    dungeonDragState.currentTranslateX = 0;
+    dungeonDragState.currentTranslateY = 0;
+    updateMapPosition();
+    return;
+  }
+
+  const onMouseDown = (e) => {
+    // Don't start drag if clicking on a node
+    if (e.target.closest('.map-node')) {
+      return;
+    }
+
+    dungeonDragState.isMouseDown = true;
+    dungeonDragState.hasMoved = false;
+    dungeonDragState.startX = e.clientX;
+    dungeonDragState.startY = e.clientY;
+    dungeonDragState.currentTranslateX = dungeonDragState.translateX;
+    dungeonDragState.currentTranslateY = dungeonDragState.translateY;
+  };
+
+  const onMouseMove = (e) => {
+    if (!dungeonDragState.isMouseDown) return;
+
+    const deltaX = e.clientX - dungeonDragState.startX;
+    const deltaY = e.clientY - dungeonDragState.startY;
+    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+    // Only start actual dragging after moving threshold distance
+    if (!dungeonDragState.isDragging && distance > DRAG_THRESHOLD) {
+      dungeonDragState.isDragging = true;
+      dungeonDragState.hasMoved = true;
+      viewport.classList.add('dragging');
+    }
+
+    if (dungeonDragState.isDragging) {
+      dungeonDragState.translateX = dungeonDragState.currentTranslateX + deltaX;
+      dungeonDragState.translateY = dungeonDragState.currentTranslateY + deltaY;
+      updateMapPosition();
+    }
+  };
+
+  const onMouseUp = () => {
+    if (dungeonDragState.isDragging) {
+      dungeonDragState.isDragging = false;
+      viewport.classList.remove('dragging');
+
+      // Reset hasMoved after a short delay to prevent click event from firing
+      setTimeout(() => {
+        dungeonDragState.hasMoved = false;
+      }, 50);
+    } else {
+      // If we didn't drag, reset hasMoved immediately
+      dungeonDragState.hasMoved = false;
+    }
+    dungeonDragState.isMouseDown = false;
+  };
+
+  // Touch support for mobile
+  const onTouchStart = (e) => {
+    if (e.touches.length === 1) {
+      // Don't start drag if touching a node
+      if (e.target.closest('.map-node')) {
+        return;
+      }
+
+      dungeonDragState.isMouseDown = true;
+      dungeonDragState.hasMoved = false;
+      dungeonDragState.startX = e.touches[0].clientX;
+      dungeonDragState.startY = e.touches[0].clientY;
+      dungeonDragState.currentTranslateX = dungeonDragState.translateX;
+      dungeonDragState.currentTranslateY = dungeonDragState.translateY;
+    }
+  };
+
+  const onTouchMove = (e) => {
+    if (!dungeonDragState.isMouseDown || e.touches.length !== 1) return;
+
+    const deltaX = e.touches[0].clientX - dungeonDragState.startX;
+    const deltaY = e.touches[0].clientY - dungeonDragState.startY;
+    const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+
+    // Only start actual dragging after moving threshold distance
+    if (!dungeonDragState.isDragging && distance > DRAG_THRESHOLD) {
+      dungeonDragState.isDragging = true;
+      dungeonDragState.hasMoved = true;
+      viewport.classList.add('dragging');
+    }
+
+    if (dungeonDragState.isDragging) {
+      dungeonDragState.translateX = dungeonDragState.currentTranslateX + deltaX;
+      dungeonDragState.translateY = dungeonDragState.currentTranslateY + deltaY;
+      updateMapPosition();
+      e.preventDefault();
+    }
+  };
+
+  const onTouchEnd = () => {
+    if (dungeonDragState.isDragging) {
+      dungeonDragState.isDragging = false;
+      viewport.classList.remove('dragging');
+
+      // Reset hasMoved after a short delay to prevent click event from firing
+      setTimeout(() => {
+        dungeonDragState.hasMoved = false;
+      }, 50);
+    } else {
+      // If we didn't drag, reset hasMoved immediately
+      dungeonDragState.hasMoved = false;
+    }
+    dungeonDragState.isMouseDown = false;
+  };
+
+  // Bind events
+  viewport.addEventListener('mousedown', onMouseDown);
+  viewport.addEventListener('mousemove', onMouseMove);
+  viewport.addEventListener('mouseup', onMouseUp);
+  viewport.addEventListener('mouseleave', onMouseUp);
+
+  // Touch events - use passive initially, preventDefault only when actually dragging
+  viewport.addEventListener('touchstart', onTouchStart);
+  viewport.addEventListener('touchmove', onTouchMove, {passive: false});
+  viewport.addEventListener('touchend', onTouchEnd);
+
+  dungeonDragState.initialized = true;
+  console.log('Dungeon map drag initialized');
+}
+
+function drawDungeonConnections() {
+  const svg = document.getElementById('dungeon-connections');
+  svg.innerHTML = '';
+
+  const mapData = gameState.dungeonMaps[gameState.currentMap];
+  if (!mapData) return;
+
+  // Build connection list from current map's connections
+  const drawnConnections = new Set();
+
+  Object.keys(mapData.connections).forEach(nodeKey => {
+    const neighbors = mapData.connections[nodeKey];
+    neighbors.forEach(neighbor => {
+      // Create a sorted pair to avoid drawing the same line twice
+      const pair = [nodeKey, neighbor].sort().join('|');
+      if (drawnConnections.has(pair)) return;
+      drawnConnections.add(pair);
+
+      const fromEl = document.getElementById(`node-${nodeKey}`);
+      const toEl = document.getElementById(`node-${neighbor}`);
+      if (!fromEl || !toEl) return;
+
+      // Skip if either node is locked (hidden)
+      if (fromEl.classList.contains('locked') || toEl.classList.contains('locked')) return;
+
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+      const containerRect = svg.parentElement.getBoundingClientRect();
+
+      const x1 = fromRect.left - containerRect.left + fromRect.width / 2;
+      const y1 = fromRect.top - containerRect.top + fromRect.height / 2;
+      const x2 = toRect.left - containerRect.left + toRect.width / 2;
+      const y2 = toRect.top - containerRect.top + toRect.height / 2;
+
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', x1);
+      line.setAttribute('y1', y1);
+      line.setAttribute('x2', x2);
+      line.setAttribute('y2', y2);
+      svg.appendChild(line);
+    });
+  });
+}
+
+function selectNode(x, y) {
+  console.log('=== selectNode called ===', x, y);
+
+  // If we just finished dragging, don't select node
+  if (dungeonDragState.hasMoved) {
+    console.log('Ignoring click - was dragging');
+    return;
+  }
+
+  const nodeKey = `${x}-${y}`;
+  const nodeId = `node-${nodeKey}`;
+  const node = document.getElementById(nodeId);
+
+  if (!node) {
+    console.error('Node not found:', nodeId);
+    return;
+  }
+
+  console.log('Node clicked:', nodeId, 'classes:', node.className);
+
+  if (node.classList.contains('locked')) {
+    showToast('此節點尚未解鎖');
+    return;
+  }
+
+  // Check if adjacent to ANY explored node (not just current)
+  const mapData = gameState.dungeonMaps[gameState.currentMap];
+  if (!mapData) return;
+
+  const clickedAdjacent = mapData.connections[nodeKey] || [];
+  const exploredNodes = document.querySelectorAll('.map-node.current, .map-node.cleared, .map-node.visited');
+
+  let isAccessible = false;
+  exploredNodes.forEach(exploredNode => {
+    const exploredKey = `${exploredNode.dataset.x}-${exploredNode.dataset.y}`;
+    if (clickedAdjacent.includes(exploredKey)) {
+      isAccessible = true;
+    }
+  });
+
+  if (!isAccessible) {
+    showToast('此節點無法到達');
+    return;
+  }
+
+  // Check if already cleared - allow movement but skip events
+  const isCleared = node.classList.contains('cleared');
+
+  // Update position
+  gameState.dungeonProgress.x = x;
+  gameState.dungeonProgress.y = y;
+
+  // Update visual - mark old current as visited
+  document.querySelectorAll('.map-node.current').forEach(n => {
+    n.classList.remove('current');
+    n.classList.add('visited');
+  });
+  node.classList.add('current');
+
+  // Reveal real icon and label when first visiting
+  if (!isCleared) {
+    const iconDiv = node.querySelector('.node-icon');
+    const labelDiv = node.querySelector('.node-label');
+    if (iconDiv && labelDiv && iconDiv.textContent === '❓') {
+      iconDiv.textContent = node.dataset.realIcon;
+      labelDiv.textContent = node.dataset.realLabel;
+    }
+  }
+
+  // If already cleared, just move without triggering events
+  if (isCleared) {
+    showToast('通過已探索的區域');
+    return;
+  }
+
+  // Start battle or event
+  const icon = node.querySelector('.node-icon').textContent;
+  if (icon === '⚔️') {
+    startBattle();
+  } else if (icon === '💰') {
+    showToast('發現寶箱！');
+    node.classList.add('cleared');
+    generateLoot();
+    unlockAdjacentNodes();
+    switchScreen('loot');
+  } else if (icon === '❌') {
+    showToast('這是死路！需要回頭');
+    node.classList.add('cleared');
+    unlockAdjacentNodes();
+  } else if (icon === '💊') {
+    showToast('休息點：HP/MP 完全恢復！');
+    gameState.player.hp = gameState.player.maxHp;
+    gameState.player.mp = gameState.player.maxMp;
+    node.classList.add('cleared');
+    unlockAdjacentNodes();
+    setTimeout(() => switchScreen('dungeon'), 1500);
+  } else if (icon === '👑') {
+    showToast('Boss戰！');
+    startBattle(true);
+  }
+}
+
+// ========== BATTLE SYSTEM ==========
+function startBattle(isBoss = false) {
+  console.log('=== 開始戰鬥 ===');
+  console.log('isBoss:', isBoss);
+
+  // Generate enemy
+  // Enemies balanced for MAFa Lv1 (Player: HP100, ATK30, DEF25, SPD45)
+  const enemyTypes = [
+    {name: '史萊姆', icon: '🟢', hp: 50, atk: 12, def: 5, spd: 30, exp: 15},
+    {name: '綠精靈', icon: '🧚', hp: 70, atk: 18, def: 10, spd: 55, exp: 25},
+    {name: '岩石怪', icon: '🗿', hp: 90, atk: 15, def: 20, spd: 20, exp: 30}
+  ];
+
+  let enemy;
+  if (isBoss) {
+    enemy = {name: '洞窟頭目', icon: '👑', hp: 150, maxHp: 150, atk: 25, def: 30, spd: 40, exp: 100};
+  } else {
+    const template = enemyTypes[Math.floor(Math.random() * enemyTypes.length)];
+    enemy = {...template, maxHp: template.hp};
+  }
+
+  gameState.enemies = [enemy];
+  gameState.battleLog = [];
+
+  // Reset player HP and MP for each battle
+  gameState.player.hp = gameState.player.maxHp;
+  gameState.player.mp = gameState.player.maxMp;
+
+  // Clear battle log UI
+  const logContainer = document.getElementById('battle-log');
+  logContainer.innerHTML = '<div class="log-entry system">戰鬥開始！</div>';
+
+  // Render battle
+  renderBattle();
+
+  // Switch to battle screen
+  console.log('切換到戰鬥畫面');
+  switchScreen('battle');
+
+  // Start auto-battle
+  console.log('1秒後開始自動戰鬥');
+  setTimeout(() => {
+    console.log('執行 runBattle()');
+    runBattle();
+  }, 1000);
+}
+
+function renderBattle() {
+  const enemy = gameState.enemies[0];
+
+  // Update enemy info with new HTML structure
+  document.getElementById('enemy1').querySelector('.battle-char-info .name').textContent = enemy.name;
+  document.getElementById('enemy1').querySelector('.battle-char-portrait .battle-char-icon').textContent = enemy.icon;
+  document.getElementById('enemy1').querySelector('.battle-char-info .details').textContent = `普通怪物 / Lv.1`;
+  document.getElementById('enemy1-hp').textContent = `${enemy.hp}/${enemy.maxHp}`;
+  document.getElementById('enemy1-hp-bar').style.width = `${(enemy.hp / enemy.maxHp) * 100}%`;
+
+  // Update player HP
+  document.getElementById('player1-hp').textContent = `${gameState.player.hp}/${gameState.player.maxHp}`;
+  document.getElementById('player1-hp-bar').style.width = `${(gameState.player.hp / gameState.player.maxHp) * 100}%`;
+}
+
+async function runBattle() {
+  console.log('--- runBattle 開始 ---');
+  const player = gameState.player;
+  const enemy = gameState.enemies[0];
+  console.log('玩家 HP:', player.hp, '/', player.maxHp);
+  console.log('敵人 HP:', enemy.hp, '/', enemy.maxHp);
+
+  // Check win/lose conditions
+  if (player.hp <= 0) {
+    addBattleLog('💀 你被擊敗了！', 'system');
+    setTimeout(() => {
+      showToast('戰鬥失敗，返回營地');
+      switchScreen('hub');
+    }, 2000);
+    return;
+  }
+
+  if (enemy.hp <= 0) {
+    addBattleLog('✨ 戰鬥勝利！', 'system');
+
+    // Mark node as cleared
+    const nodeId = `node-${gameState.dungeonProgress.x}-${gameState.dungeonProgress.y}`;
+    const node = document.getElementById(nodeId);
+    if (node) {
+      node.classList.add('cleared');
+    }
+    gameState.dungeonProgress.cleared.push(nodeId);
+
+    // Unlock adjacent nodes
+    unlockAdjacentNodes();
+
+    // Generate loot
+    generateLoot();
+
+    setTimeout(() => switchScreen('loot'), 1500);
+    return;
+  }
+
+  // Determine turn order by speed
+  const playerFirst = player.spd >= enemy.spd;
+
+  if (playerFirst) {
+    // Player attacks first
+    addBattleLog('--- 你的回合 ---', 'system');
+    await executeTurn('player', player, enemy);
+
+    // Check if enemy died
+    if (enemy.hp <= 0) {
+      setTimeout(() => runBattle(), 800);
+      return;
+    }
+
+    // Enemy attacks
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    addBattleLog('--- 敵人的回合 ---', 'system');
+    await executeTurn('enemy', enemy, player);
+    setTimeout(() => runBattle(), 1000);
+  } else {
+    // Enemy attacks first
+    addBattleLog('--- 敵人的回合 ---', 'system');
+    await executeTurn('enemy', enemy, player);
+
+    // Check if player died
+    if (player.hp <= 0) {
+      setTimeout(() => runBattle(), 800);
+      return;
+    }
+
+    // Player attacks
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    addBattleLog('--- 你的回合 ---', 'system');
+    await executeTurn('player', player, enemy);
+    setTimeout(() => runBattle(), 1000);
+  }
+}
+
+async function executeTurn(side, attacker, defender) {
+  if (side === 'player') {
+    // Execute 3 actions with delay between each
+    for (let i = 0; i < gameState.player.actions.length; i++) {
+      if (defender.hp <= 0) break;
+
+      const action = gameState.player.actions[i];
+      let damage = 0;
+      let actionName = '';
+
+      switch(action) {
+        case 'light':
+          damage = Math.max(1, attacker.atk * 0.8 - defender.def * 0.3);
+          actionName = '輕擊';
+          break;
+        case 'heavy':
+          damage = Math.max(1, attacker.atk * 1.5 - defender.def * 0.3);
+          actionName = '重擊';
+          if (attacker.mp >= 10) {
+            attacker.mp -= 10;
+          } else {
+            damage *= 0.5;
+            actionName += '(MP不足)';
+          }
+          break;
+        case 'special':
+          damage = Math.max(1, attacker.atk * 1.2 - defender.def * 0.2);
+          actionName = '特擊';
+          break;
+      }
+
+      damage = Math.floor(damage);
+      defender.hp = Math.max(0, defender.hp - damage);
+
+      const dmgEmoji = damage > 50 ? '💥' : damage > 30 ? '⚡' : '🗡️';
+      addBattleLog(`${dmgEmoji} ${attacker.name} 使用 ${actionName}，造成 ${damage} 傷害！`, 'player');
+      renderBattle();
+
+      // Wait 20 frames (~333ms at 60fps) between actions
+      if (i < gameState.player.actions.length - 1 && defender.hp > 0) {
+        await new Promise(resolve => setTimeout(resolve, 333));
+      }
+    }
+  } else {
+    // Simple enemy AI
+    const damage = Math.floor(Math.max(1, attacker.atk - defender.def * 0.4));
+    defender.hp = Math.max(0, defender.hp - damage);
+
+    const dmgEmoji = damage > 30 ? '💢' : '👊';
+    addBattleLog(`${dmgEmoji} ${attacker.name} 攻擊，造成 ${damage} 傷害！`, 'enemy');
+    renderBattle();
+  }
+}
+
+function addBattleLog(message, type) {
+  gameState.battleLog.push({message, type});
+
+  const logContainer = document.getElementById('battle-log');
+  const entry = document.createElement('div');
+  entry.className = `log-entry ${type}`;
+  entry.textContent = message;
+  logContainer.appendChild(entry);
+
+  // Scroll to bottom
+  logContainer.scrollTop = logContainer.scrollHeight;
+
+  // Limit log entries
+  if (logContainer.children.length > 20) {
+    logContainer.removeChild(logContainer.firstChild);
+  }
+}
+
+function unlockAdjacentNodes() {
+  const mapData = gameState.dungeonMaps[gameState.currentMap];
+  if (!mapData) {
+    console.error('No map data for:', gameState.currentMap);
+    return;
+  }
+
+  const {x, y} = gameState.dungeonProgress;
+  const currentKey = `${x}-${y}`;
+  const adjacentNodes = mapData.connections[currentKey] || [];
+
+  console.log('Unlocking adjacent nodes for:', currentKey, 'Adjacent:', adjacentNodes);
+
+  let unlockedCount = 0;
+  adjacentNodes.forEach(nodeKey => {
+    const nodeId = `node-${nodeKey}`;
+    const node = document.getElementById(nodeId);
+    if (node && node.classList.contains('locked')) {
+      node.classList.remove('locked');
+      unlockedCount++;
+      console.log('Unlocked:', nodeId);
+      // Keep question mark until actually explored
+      // Real icon will be revealed when player moves to the node
+    }
+  });
+
+  console.log(`Unlocked ${unlockedCount} nodes`);
+
+  // Redraw connections to show newly unlocked paths
+  drawDungeonConnections();
+}
+
+// ========== LOOT SYSTEM ==========
+function generateLoot() {
+  const consumables = [
+    {id: 'potion1', icon: '💊', name: '治療藥水', rarity: '普通', type: 'consumable'},
+    {id: 'potion2', icon: '🧪', name: '魔力藥水', rarity: '普通', type: 'consumable'},
+    {id: 'gem1', icon: '💎', name: '藍寶石', rarity: '稀有', type: 'material'},
+    {id: 'scroll1', icon: '📜', name: '技能卷軸', rarity: '稀有', type: 'scroll'},
+    {id: 'fragment1', icon: '✨', name: '魔法碎片', rarity: '稀有', type: 'material'}
+  ];
+
+  const equipmentIds = [
+    // Common drops (50% chance)
+    'sword1', 'staff1', 'robe1', 'book1',
+    // Rare drops (35% chance)
+    'sword2', 'staff2', 'armor2', 'armor3', 'shield2', 'book2',
+    // Epic drops (15% chance)
+    'staff3', 'sword3', 'armor4', 'armor5', 'orb1', 'shield3'
+  ];
+
+  gameState.loot = [];
+
+  // Generate 2-4 random items
+  const count = 2 + Math.floor(Math.random() * 3);
+  for (let i = 0; i < count; i++) {
+    const roll = Math.random();
+
+    if (roll < 0.6) {
+      // 60% chance for consumables/materials
+      const item = consumables[Math.floor(Math.random() * consumables.length)];
+      gameState.loot.push({...item});
+    } else {
+      // 40% chance for equipment
+      const rarityRoll = Math.random();
+      let equipId;
+
+      if (rarityRoll < 0.5) {
+        // Common equipment
+        equipId = equipmentIds[Math.floor(Math.random() * 4)];
+      } else if (rarityRoll < 0.85) {
+        // Rare equipment
+        equipId = equipmentIds[4 + Math.floor(Math.random() * 6)];
+      } else {
+        // Epic equipment
+        equipId = equipmentIds[10 + Math.floor(Math.random() * 6)];
+      }
+
+      const itemData = getItemData(equipId);
+      if (itemData) {
+        gameState.loot.push({
+          id: equipId,
+          ...itemData,
+          isEquipment: true
+        });
+      }
+    }
+  }
+
+  renderLoot();
+}
+
+function renderLoot() {
+  const container = document.getElementById('loot-container');
+  container.innerHTML = '';
+
+  gameState.loot.forEach((item, i) => {
+    const lootItem = document.createElement('div');
+    lootItem.className = 'loot-item';
+    lootItem.id = `loot-${i}`;
+
+    // Build stats text for equipment
+    let statsText = '';
+    if (item.isEquipment) {
+      const stats = [];
+      if (item.atk) stats.push(`+${item.atk} ATK`);
+      if (item.def) stats.push(`+${item.def} DEF`);
+      if (item.int) stats.push(`+${item.int} INT`);
+      if (item.spd) stats.push(`+${item.spd} SPD`);
+      if (item.hp) stats.push(`+${item.hp} HP`);
+      if (item.mp) stats.push(`+${item.mp} MP`);
+      statsText = stats.length > 0 ? `<div class="loot-stats" style="font-size:10px;color:var(--muted);margin-top:4px">${stats.join(' ')}</div>` : '';
+    }
+
+    lootItem.innerHTML = `
+      <div class="loot-icon">${item.icon}</div>
+      <div class="loot-name">${item.name}</div>
+      <div class="loot-rarity">${item.rarity}</div>
+      ${statsText}
+    `;
+    lootItem.onclick = () => claimLoot(i);
+    container.appendChild(lootItem);
+  });
+}
+
+function claimLoot(index) {
+  const lootItem = document.getElementById(`loot-${index}`);
+  if (lootItem.classList.contains('claimed')) return;
+
+  const item = gameState.loot[index];
+  lootItem.classList.add('claimed');
+
+  // Add to bag
+  const success = addToBag(item.id || item.name, 1);
+
+  if (success) {
+    // If it's equipment, also add to equipment UI
+    if (item.isEquipment) {
+      addEquipmentToUI(item.id, item);
+      showToast(`獲得裝備：${item.name}`);
+    } else {
+      showToast(`獲得：${item.name}`);
+    }
+  } else {
+    showToast('背包已滿！');
+  }
+}
+
+function addEquipmentToUI(itemId, itemData) {
+  // Add equipment to the status screen inventory list
+  const inventoryList = document.getElementById('inventory-list');
+  if (!inventoryList) return;
+
+  // Check if item already exists in UI
+  if (document.querySelector(`[data-item="${itemId}"]`)) {
+    return; // Already in UI
+  }
+
+  const stats = [];
+  if (itemData.atk) stats.push(`+${itemData.atk} ATK`);
+  if (itemData.def) stats.push(`+${itemData.def} DEF`);
+  if (itemData.int) stats.push(`+${itemData.int} INT`);
+  if (itemData.spd) stats.push(`+${itemData.spd} SPD`);
+  if (itemData.hp) stats.push(`+${itemData.hp} HP`);
+  if (itemData.mp) stats.push(`+${itemData.mp} MP`);
+
+  const itemDiv = document.createElement('div');
+  itemDiv.className = 'inventory-item';
+  itemDiv.dataset.item = itemId;
+  itemDiv.dataset.type = itemData.type;
+  itemDiv.onclick = () => equipItem(itemId, itemData.type);
+  itemDiv.innerHTML = `
+    <span class="item-icon">${itemData.icon}</span>
+    <span class="item-name">${itemData.name}</span>
+    <span class="item-stat">${stats.join(' ')}</span>
+    <span class="equipped-tag" style="display:none">E</span>
+  `;
+
+  inventoryList.appendChild(itemDiv);
+}
+
+// ========== BAG & VAULT SYSTEM ==========
+function getItemFullData(itemId) {
+  const allItems = {
+    // Consumables
+    'potion1': {icon: '💊', name: '治療藥水', rarity: '普通', type: 'consumable', maxStack: 10, desc: '恢復50 HP'},
+    'potion2': {icon: '🧪', name: '魔力藥水', rarity: '普通', type: 'consumable', maxStack: 10, desc: '恢復30 MP'},
+    // Materials
+    'gem1': {icon: '💎', name: '藍寶石', rarity: '稀有', type: 'material', maxStack: 99, desc: '珍貴的藍色寶石，可用於合成'},
+    'fragment1': {icon: '✨', name: '魔法碎片', rarity: '稀有', type: 'material', maxStack: 99, desc: '蘊含魔力的碎片'},
+    // Scrolls
+    'scroll1': {icon: '📜', name: '技能卷軸', rarity: '稀有', type: 'scroll', maxStack: 10, desc: '記載著特殊技能的卷軸'},
+    ...getItemData(itemId)  // Merge with equipment data
+  };
+  return allItems[itemId] || getItemData(itemId) || null;
+}
+
+function addToBag(itemId, count = 1) {
+  const itemData = getItemFullData(itemId);
+  if (!itemData) return false;
+
+  // Check if stackable
+  if (itemData.type === 'consumable' || itemData.type === 'material' || itemData.type === 'scroll') {
+    // Try to stack with existing
+    const existing = gameState.bag.find(slot => slot.id === itemId);
+    if (existing) {
+      const maxStack = itemData.maxStack || 99;
+      const canAdd = Math.min(count, maxStack - existing.count);
+      existing.count += canAdd;
+      count -= canAdd;
+      if (count <= 0) {
+        renderBag();
+        return true;
+      }
+    }
+
+    // Add new stacks
+    while (count > 0 && gameState.bag.length < 25) {
+      const stackSize = Math.min(count, itemData.maxStack || 99);
+      gameState.bag.push({id: itemId, count: stackSize, ...itemData});
+      count -= stackSize;
+    }
+  } else {
+    // Equipment: add individually
+    while (count > 0 && gameState.bag.length < 25) {
+      gameState.bag.push({id: itemId, count: 1, ...itemData});
+      count--;
+    }
+  }
+
+  renderBag();
+  return count === 0;
+}
+
+function renderBag() {
+  const container = document.getElementById('bag-grid');
+  container.innerHTML = '';
+
+  // Render filled slots
+  for (let i = 0; i < gameState.bag.length; i++) {
+    const item = gameState.bag[i];
+    const slot = createInventorySlot(item, i, 'bag');
+    container.appendChild(slot);
+  }
+
+  // Render empty slots
+  for (let i = gameState.bag.length; i < 25; i++) {
+    const emptySlot = document.createElement('div');
+    emptySlot.className = 'inventory-slot empty';
+    container.appendChild(emptySlot);
+  }
+}
+
+function renderVault() {
+  const container = document.getElementById('vault-grid');
+  container.innerHTML = '';
+
+  // Render filled slots
+  for (let i = 0; i < gameState.vault.length; i++) {
+    const item = gameState.vault[i];
+    const slot = createInventorySlot(item, i, 'vault');
+    container.appendChild(slot);
+  }
+
+  // Render empty slots
+  for (let i = gameState.vault.length; i < 200; i++) {
+    const emptySlot = document.createElement('div');
+    emptySlot.className = 'inventory-slot empty';
+    container.appendChild(emptySlot);
+  }
+}
+
+function createInventorySlot(item, index, source) {
+  const slot = document.createElement('div');
+  slot.className = 'inventory-slot';
+  slot.onclick = () => showItemDetail(item, index, source);
+
+  const icon = document.createElement('div');
+  icon.className = 'slot-icon';
+  icon.textContent = item.icon;
+  slot.appendChild(icon);
+
+  if (item.count > 1) {
+    const count = document.createElement('div');
+    count.className = 'slot-count';
+    count.textContent = item.count;
+    slot.appendChild(count);
+  }
+
+  if (item.rarity && item.rarity !== '普通') {
+    const rarity = document.createElement('div');
+    rarity.className = `slot-rarity ${item.rarity === '稀有' ? 'rare' : 'epic'}`;
+    rarity.textContent = item.rarity.substring(0, 1);
+    slot.appendChild(rarity);
+  }
+
+  return slot;
+}
+
+function showItemDetail(item, index, source) {
+  document.getElementById('item-icon').textContent = item.icon;
+  document.getElementById('item-name').textContent = item.name;
+  document.getElementById('item-rarity').textContent = item.rarity || '普通';
+  document.getElementById('item-desc').textContent = item.desc || '沒有描述';
+
+  // Show stats if equipment
+  const statsContainer = document.getElementById('item-stats');
+  if (item.isEquipment || item.type === 'mainHand' || item.type === 'armor' || item.type === 'subHand') {
+    const stats = [];
+    if (item.atk) stats.push({label: '攻擊力', value: `+${item.atk}`});
+    if (item.def) stats.push({label: '防禦力', value: `+${item.def}`});
+    if (item.int) stats.push({label: '智力', value: `+${item.int}`});
+    if (item.spd) stats.push({label: '速度', value: `+${item.spd}`});
+    if (item.hp) stats.push({label: '生命值', value: `+${item.hp}`});
+    if (item.mp) stats.push({label: '魔力值', value: `+${item.mp}`});
+
+    if (stats.length > 0) {
+      statsContainer.style.display = 'block';
+      statsContainer.innerHTML = stats.map(s =>
+        `<div class="item-detail-stat"><span>${s.label}</span><span>${s.value}</span></div>`
+      ).join('');
+    } else {
+      statsContainer.style.display = 'none';
+    }
+  } else {
+    statsContainer.style.display = 'none';
+  }
+
+  // Build buttons
+  const buttonsContainer = document.getElementById('item-buttons');
+  buttonsContainer.innerHTML = '';
+
+  if (item.type === 'consumable') {
+    // Use and Cancel
+    const useBtn = document.createElement('button');
+    useBtn.className = 'item-detail-btn use';
+    useBtn.textContent = '使用';
+    useBtn.onclick = () => useItem(index, source);
+    buttonsContainer.appendChild(useBtn);
+  } else if (source === 'bag') {
+    // Transfer to vault
+    const transferBtn = document.createElement('button');
+    transferBtn.className = 'item-detail-btn transfer';
+    transferBtn.textContent = '存入倉庫';
+    transferBtn.onclick = () => transferItem(index, 'bag', 'vault');
+    buttonsContainer.appendChild(transferBtn);
+  } else if (source === 'vault') {
+    // Transfer to bag
+    const transferBtn = document.createElement('button');
+    transferBtn.className = 'item-detail-btn transfer';
+    transferBtn.textContent = '取出背包';
+    transferBtn.onclick = () => transferItem(index, 'vault', 'bag');
+    buttonsContainer.appendChild(transferBtn);
+  }
+
+  const cancelBtn = document.createElement('button');
+  cancelBtn.className = 'item-detail-btn cancel';
+  cancelBtn.textContent = '取消';
+  cancelBtn.onclick = closeItemDetail;
+  buttonsContainer.appendChild(cancelBtn);
+
+  document.getElementById('item-detail-modal').classList.add('active');
+}
+
+function closeItemDetail() {
+  document.getElementById('item-detail-modal').classList.remove('active');
+}
+
+function useItem(index, source) {
+  const storage = source === 'bag' ? gameState.bag : gameState.vault;
+  const item = storage[index];
+
+  if (item.type === 'consumable') {
+    // Apply effect (example: healing potion)
+    if (item.id === 'potion1') {
+      gameState.player.hp = Math.min(gameState.player.maxHp, gameState.player.hp + 50);
+      showToast('恢復了50 HP！');
+    } else if (item.id === 'potion2') {
+      gameState.player.mp = Math.min(gameState.player.maxMp, gameState.player.mp + 30);
+      showToast('恢復了30 MP！');
+    }
+
+    // Decrease count
+    item.count--;
+    if (item.count <= 0) {
+      storage.splice(index, 1);
+    }
+
+    if (source === 'bag') renderBag();
+    else renderVault();
+  }
+
+  closeItemDetail();
+}
+
+function transferItem(index, fromSource, toSource) {
+  const from = fromSource === 'bag' ? gameState.bag : gameState.vault;
+  const to = toSource === 'bag' ? gameState.bag : gameState.vault;
+  const maxSize = toSource === 'bag' ? 25 : 200;
+
+  if (to.length >= maxSize) {
+    showToast(toSource === 'bag' ? '背包已滿！' : '倉庫已滿！');
+    return;
+  }
+
+  const item = from.splice(index, 1)[0];
+  to.push(item);
+
+  renderBag();
+  renderVault();
+  closeItemDetail();
+  showToast(`已${toSource === 'bag' ? '取出到背包' : '存入倉庫'}`);
+}
+
+function sortVault(sortBy) {
+  if (sortBy === 'type') {
+    gameState.vault.sort((a, b) => (a.type || '').localeCompare(b.type || ''));
+  } else if (sortBy === 'rarity') {
+    const rarityOrder = {'普通': 0, '稀有': 1, '史詩': 2};
+    gameState.vault.sort((a, b) => (rarityOrder[b.rarity] || 0) - (rarityOrder[a.rarity] || 0));
+  } else if (sortBy === 'name') {
+    gameState.vault.sort((a, b) => a.name.localeCompare(b.name));
+  }
+  renderVault();
+  showToast('倉庫已排序');
+}
+
+// ========== INITIALIZATION ==========
+document.addEventListener('DOMContentLoaded', () => {
+  switchScreen('title');
+
+  // Initialize bag and vault
+  renderBag();
+  renderVault();
+
+  // Add some starting items for testing
+  addToBag('potion1', 3);
+  addToBag('potion2', 2);
+
+  // Redraw dungeon connections on resize
+  window.addEventListener('resize', () => {
+    if (document.getElementById('screen-dungeon').classList.contains('active')) {
+      drawDungeonConnections();
+    }
+  });
+});
+</script>
+</body>
+</html>
